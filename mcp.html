@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Astra Studio - MCP Server</title>
+<style>body{margin:0 auto;max-width:560px;padding:20px;background:#1b1c26;color:#e4e4ef;font:16px system-ui,sans-serif}input,button{box-sizing:border-box;width:100%;border:0;border-radius:8px;padding:12px;margin:6px 0;font:inherit;background:#363850;color:inherit}button{background:#7b61ff}p.u{word-break:break-all;background:#363850;padding:10px;border-radius:8px}</style>
+</head><body>
+<h2>MCP Server</h2>
+<label>Servidor<input id="s" value="https://astra-studio-2.onrender.com"></label>
+<label>Clave (ASTRA_KEY)<input id="k" type="password" autocomplete="off"></label>
+<button id="show">Mostrar clave</button>
+<p>URL para Claude o ChatGPT</p>
+<p class="u" id="u"></p>
+<button id="copy">Copiar URL</button>
+<button id="open">Abrir Astra con MCP</button>
+<p id="m"></p>
+<p>La clave se guarda solo en este celular. No compartas la URL.</p>
+<script>
+const $=id=>document.getElementById(id),s=$('s'),k=$('k');
+try{k.value=localStorage.getItem('astra-key')||'';s.value=localStorage.getItem('astra-server')||s.value}catch(e){}
+const ok=()=>/^[A-Za-z0-9_-]{16,}$/.test(k.value.trim());
+const link=r=>s.value.trim().replace(/\/+$/,'')+'/'+r+'/'+k.value.trim();
+function paint(){
+ $('u').textContent=ok()?($('k').type==='text'?link('mcp'):s.value+'/mcp/********'):'Pega tu clave arriba';
+ try{localStorage.setItem('astra-key',k.value.trim());localStorage.setItem('astra-server',s.value.trim())}catch(e){}
+}
+const need=f=>()=>{if(ok())f();else $('m').textContent='La clave debe tener 16 o más letras o números, sin espacios.'};
+s.oninput=k.oninput=()=>{$('m').textContent='';paint()};
+$('show').onclick=()=>{k.type=k.type==='text'?'password':'text';paint()};
+$('copy').onclick=need(()=>navigator.clipboard.writeText(link('mcp')).then(()=>$('m').textContent='URL copiada'));
+$('open').onclick=need(()=>location.href=link('app'));
+paint();
+</script>
+</body></html>
