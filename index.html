@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Astra Studio</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#232433;color:#e4e4ef;font:13px system-ui,sans-serif}
+body{display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+.bar{display:flex;gap:4px;padding:4px;overflow-x:auto;flex:none;align-items:center}
+button,select{background:#363850;color:inherit;border:0;border-radius:6px;padding:8px 10px;font:inherit;white-space:nowrap}
+button.on{background:#7b61ff}
+#view{flex:1;position:relative;min-height:0;touch-action:none}
+canvas{display:block}
+#tools{position:absolute;left:6px;top:6px;display:flex;flex-direction:column;gap:4px}
+#info{position:absolute;right:8px;top:6px;pointer-events:none;opacity:.7}
+#panel{height:27%;overflow:auto;padding:6px;flex:none}
+.row{display:flex;gap:6px;align-items:center;margin:4px 0}
+.row span{width:70px;flex:none}
+.row input{width:100%;min-width:0;background:#363850;color:inherit;border:0;border-radius:6px;padding:6px}
+.item{display:block;width:100%;text-align:left;margin-bottom:3px}
+#frame{flex:1}
+</style></head><body>
+<div class="bar"><b>✦ Astra</b>
+<select id="add"><option value="">+ Añadir</option><option value="cube">Cubo</option><option value="sphere">Esfera</option><option value="cylinder">Cilindro</option><option value="cone">Cono</option><option value="torus">Toroide</option><option value="plane">Plano</option><option value="light">Luz</option></select>
+<button id="edit">Modo objeto</button><button id="dup">Duplicar</button><button id="del">Borrar</button><button id="undo">Deshacer</button><button id="png">Render PNG</button><button id="obj">Exportar OBJ</button></div>
+<div class="bar" id="shading"><button data-s="wire">Alambre</button><button data-s="solid" class="on">Sólido</button><button data-s="mat">Material</button><button data-s="render">Render</button></div>
+<div id="view"><div id="tools"><button data-m="select" class="on">Elegir</button><button data-m="translate">Mover</button><button data-m="rotate">Rotar</button><button data-m="scale">Escalar</button></div><div id="info"></div></div>
+<div class="bar"><button id="play">▶</button><input type="range" id="frame" min="1" max="120" value="1"><b id="fnum">1</b><button id="key">◆ Clave</button></div>
+<div class="bar" id="tabs"><button data-t="scene" class="on">Escena</button><button data-t="obj">Objeto</button><button data-t="mat">Material</button></div>
+<div id="panel"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/TransformControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/exporters/OBJExporter.js"></script>
+<script>
+const $=s=>document.querySelector(s), view=$('#view');
+const scene=new THREE.Scene(); scene.background=new THREE.Color(0x3a3b46);
+const cam=new THREE.PerspectiveCamera(50,1,.1,500); cam.up.set(0,0,1); cam.position.set(6,-7,5);
+const ren=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
+ren.setPixelRatio(Math.min(devicePixelRatio,2)); view.prepend(ren.domElement);
+const orbit=new THREE.OrbitControls(cam,ren.domElement);
+const gizmo=new THREE.TransformControls(cam,ren.domElement); gizmo.setSize(1.1); scene.add(gizmo);
+const grid=new THREE.GridHelper(20,20,0x777788,0x50515e); grid.rotation.x=Math.PI/2;
+const axes=new THREE.AxesHelper(10); scene.add(grid,axes);
+scene.add(new THREE.HemisphereLight(0xffffff,0x333344,.8));
+const sun=new THREE.DirectionalLight(0xffffff,.5); sun.position.set(3,-4,6); scene.add(sun);
+const solid=new THREE.MeshStandardMaterial({color:0x9a9aa4,flatShading:true});
+const handle=new THREE.Object3D(); scene.add(handle);
+let objs=[],sel=null,mode='select',shade='solid',editing=false,points=null,groups=[],vert=-1,tab='scene',frame=1,playing=false,history=[];
+
+function geo(t){
+ const T=THREE;
+ if(t==='sphere')return new T.SphereGeometry(1,20,12).rotateX(Math.PI/2);
+ if(t==='cylinder')return new T.CylinderGeometry(1,1,2,20).rotateX(Math.PI/2);
+ if(t==='cone')return new T.ConeGeometry(1,2,20).rotateX(Math.PI/2);
+ if(t==='torus')return new T.TorusGeometry(1,.3,12,28);
+ if(t==='plane')return new T.PlaneGeometry(2,2,2,2);
+ if(t==='light')return new T.SphereGeometry(.2,8,6);
+ return new T.BoxGeometry(2,2,2);
+}
+function make(d){
+ const light=d.type==='light';
+ const mat=light?new THREE.MeshBasicMaterial({color:d.color||'#ffdd88',wireframe:true})
+  :new THREE.MeshStandardMaterial({color:d.color||'#b8b8c2',roughness:d.rough??.5,metalness:d.metal??0,side:THREE.DoubleSide});
+ const o=new THREE.Mesh(geo(d.type),mat);
+ o.name=d.name; o.userData={type:d.type,mat,keys:JSON.parse(JSON.stringify(d.keys||{}))};
+ if(d.p){o.position.fromArray(d.p);o.rotation.fromArray(d.r);o.scale.fromArray(d.s)}
+ if(d.verts){o.geometry.attributes.position.array.set(d.verts);o.geometry.computeVertexNormals();o.userData.edited=true}
+ if(light){const l=new THREE.PointLight(mat.color,d.power??1,30);o.add(l);o.userData.light=l}
+ scene.add(o);objs.push(o);return o;
+}
+const data=o=>({type:o.userData.type,name:o.name,p:o.position.toArray(),r:o.rotation.toArray().slice(0,3),s:o.scale.toArray(),
+ color:'#'+o.userData.mat.color.getHexString(),rough:o.userData.mat.roughness,metal:o.userData.mat.metalness,
+ power:o.userData.light?.intensity,keys:o.userData.keys,verts:o.userData.edited?Array.from(o.geometry.attributes.position.array):null});
+const snap=()=>JSON.stringify(objs.map(data));
+function save(){try{localStorage.setItem('astra',snap())}catch(e){}}
+function push(){history.push(snap());if(history.length>30)history.shift()}
+function load(json){
+ select(null);objs.forEach(o=>scene.remove(o));objs=[];
+ JSON.parse(json).forEach(make);refresh();
+}
+function uniq(base){let n=base,i=1;while(objs.some(o=>o.name===n))n=base+'.'+String(i++).padStart(3,'0');return n}
+
+function endEdit(){
+ editing=false;vert=-1;if(points){points.parent.remove(points);points=null}
+ $('#edit').textContent='Modo objeto';$('#edit').classList.remove('on');
+}
+function select(o){
+ endEdit();
+ if(sel){const l=sel.getObjectByName('_line');if(l)sel.remove(l)}
+ sel=o;
+ if(o){const line=new THREE.LineSegments(new THREE.EdgesGeometry(o.geometry,20),new THREE.LineBasicMaterial({color:0xff9d2e}));line.name='_line';o.add(line)}
+ attach();refresh();
+}
+function attach(){
+ gizmo.detach();
+ const t=editing?(vert>=0?handle:null):sel;
+ if(t&&mode!=='select'){gizmo.setMode(editing?'translate':mode);gizmo.attach(t)}
+}
+$('#edit').onclick=()=>{
+ if(editing){const o=sel;select(null);select(o);return}
+ if(!sel||sel.userData.light)return;
+ editing=true;$('#edit').textContent='Modo edición';$('#edit').classList.add('on');
+ const a=sel.geometry.attributes.position,map={};
+ for(let i=0;i<a.count;i++){const k=[a.getX(i),a.getY(i),a.getZ(i)].map(v=>v.toFixed(3)).join();(map[k]=map[k]||[]).push(i)}
+ groups=Object.values(map);
+ const g=new THREE.BufferGeometry().setFromPoints(groups.map(x=>new THREE.Vector3().fromBufferAttribute(a,x[0])));
+ points=new THREE.Points(g,new THREE.PointsMaterial({size:9,sizeAttenuation:false,color:0xff9d2e,depthTest:false}));
+ sel.add(points);if(mode==='select')setMode('translate');else attach();
+};
+function moveVert(){
+ const p=sel.worldToLocal(handle.position.clone()),a=sel.geometry.attributes.position;
+ groups[vert].forEach(i=>a.setXYZ(i,p.x,p.y,p.z));a.needsUpdate=true;
+ points.geometry.attributes.position.setXYZ(vert,p.x,p.y,p.z);points.geometry.attributes.position.needsUpdate=true;
+ sel.geometry.computeVertexNormals();sel.geometry.computeBoundingSphere();sel.userData.edited=true;
+ const l=sel.getObjectByName('_line');l.geometry.dispose();l.geometry=new THREE.EdgesGeometry(sel.geometry,20);
+}
+gizmo.addEventListener('dragging-changed',e=>{orbit.enabled=!e.value;if(e.value)push();else{save();panel()}});
+gizmo.addEventListener('objectChange',()=>{if(editing)moveVert()});
+
+let down;
+ren.domElement.addEventListener('pointerdown',e=>down=[e.clientX,e.clientY]);
+ren.domElement.addEventListener('pointerup',e=>{
+ if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>7||gizmo.dragging||gizmo.axis)return;
+ const b=ren.domElement.getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top;
+ if(editing){
+  let best=30;vert=-1;
+  groups.forEach((g,i)=>{const w=new THREE.Vector3().fromBufferAttribute(points.geometry.attributes.position,i);sel.localToWorld(w);
+   const s=w.clone().project(cam),d=Math.hypot((s.x+1)/2*b.width-x,(1-s.y)/2*b.height-y);
+   if(d<best){best=d;vert=i;handle.position.copy(w)}});
+  attach();return;
+ }
+ const ray=new THREE.Raycaster();ray.setFromCamera(new THREE.Vector2(x/b.width*2-1,1-y/b.height*2),cam);
+ const hit=ray.intersectObjects(objs,false)[0];select(hit?hit.object:null);
+});
+
+function setMode(m){mode=m;document.querySelectorAll('#tools button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));attach()}
+document.querySelectorAll('#tools button').forEach(b=>b.onclick=()=>setMode(b.dataset.m));
+document.querySelectorAll('#shading button').forEach(b=>b.onclick=()=>{shade=b.dataset.s;document.querySelectorAll('#shading button').forEach(x=>x.classList.toggle('on',x===b))});
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x===b));panel()});
+
+const names={cube:'Cubo',sphere:'Esfera',cylinder:'Cilindro',cone:'Cono',torus:'Toroide',plane:'Plano',light:'Luz'};
+$('#add').onchange=e=>{const t=e.target.value;e.target.value='';if(!t)return;push();select(make({type:t,name:uniq(names[t]),p:t==='light'?[3,-2,4]:[0,0,0],r:[0,0,0],s:[1,1,1]}));save()};
+$('#dup').onclick=()=>{if(!sel)return;push();const d=JSON.parse(JSON.stringify(data(sel)));d.name=uniq(d.name);d.p[0]+=2.5;d.keys={};select(make(d));save()};
+$('#del').onclick=()=>{if(!sel)return;push();const o=sel;select(null);scene.remove(o);objs=objs.filter(x=>x!==o);refresh();save()};
+$('#undo').onclick=()=>{if(history.length){load(history.pop());save()}};
+
+function row(label,value,set,type='number',step=.1){
+ const r=document.createElement('label');r.className='row';r.innerHTML='<span></span><input>';
+ r.firstChild.textContent=label;const i=r.lastChild;i.type=type;i.step=step;i.value=value;
+ i.onchange=()=>{push();set(type==='number'?parseFloat(i.value)||0:i.value);save();refresh()};
+ $('#panel').append(r);
+}
+function panel(){
+ const p=$('#panel');p.innerHTML='';
+ if(tab==='scene'){objs.forEach(o=>{const b=document.createElement('button');b.className='item'+(o===sel?' on':'');b.textContent=o.name;b.onclick=()=>select(o);p.append(b)});return}
+ if(!sel){p.textContent='Toca un objeto para ver sus propiedades.';return}
+ const m=sel.userData.mat,l=sel.userData.light;
+ if(tab==='obj'){
+  row('Nombre',sel.name,v=>sel.name=v,'text');
+  [['Posición','position',1],['Rotación','rotation',180/Math.PI],['Escala','scale',1]].forEach(([n,k,f])=>
+   ['x','y','z'].forEach(a=>row(n+' '+a.toUpperCase(),+(sel[k][a]*f).toFixed(2),v=>sel[k][a]=v/f)));
+ }else{
+  row('Color','#'+m.color.getHexString(),v=>{m.color.set(v);if(l)l.color.set(v)},'color');
+  if(l)row('Potencia',l.intensity,v=>l.intensity=v);
+  else{row('Rugosidad',m.roughness,v=>m.roughness=v);row('Metálico',m.metalness,v=>m.metalness=v)}
+ }
+}
+function refresh(){panel();$('#info').textContent=sel?sel.name:'Perspectiva'}
+
+$('#key').onclick=()=>{if(!sel)return;push();sel.userData.keys[frame]=[sel.position.toArray(),sel.rotation.toArray().slice(0,3),sel.scale.toArray()];save();$('#info').textContent='Clave en cuadro '+frame};
+function goto(f){
+ frame=f;$('#frame').value=f;$('#fnum').textContent=Math.floor(f);
+ objs.forEach(o=>{const k=o.userData.keys,fs=Object.keys(k).map(Number).sort((a,b)=>a-b);if(!fs.length)return;
+  const a=[...fs].reverse().find(x=>x<=f)??fs[0],b=fs.find(x=>x>=f)??a,t=a===b?0:(f-a)/(b-a);
+  ['position','rotation','scale'].forEach((n,i)=>['x','y','z'].forEach((c,j)=>o[n][c]=k[a][i][j]+(k[b][i][j]-k[a][i][j])*t))});
+}
+$('#frame').oninput=e=>{goto(+e.target.value)};
+$('#play').onclick=()=>{playing=!playing;$('#play').textContent=playing?'❚❚':'▶';if(!playing){goto(Math.floor(frame));panel()}};
+
+function download(url,name){const a=document.createElement('a');a.href=url;a.download=name;a.click()}
+function draw(clean){
+ const r=shade==='render'||clean;
+ grid.visible=axes.visible=!r;gizmo.visible=!r&&!!gizmo.object;
+ objs.forEach(o=>{const u=o.userData,line=o.getObjectByName('_line');
+  if(line)line.visible=!r;
+  if(u.light){o.material.visible=!r;return}
+  o.material=shade==='solid'&&!clean?solid:u.mat;u.mat.wireframe=shade==='wire'&&!clean});
+ solid.wireframe=false;if(points)points.visible=!r;
+ ren.render(scene,cam);
+}
+$('#png').onclick=()=>{draw(true);download(ren.domElement.toDataURL(),'astra-render.png')};
+$('#obj').onclick=()=>{const g=new THREE.Group();scene.updateMatrixWorld();
+ objs.filter(o=>!o.userData.light).forEach(o=>{const c=new THREE.Mesh(o.geometry,o.userData.mat);c.name=o.name;o.matrixWorld.decompose(c.position,c.quaternion,c.scale);g.add(c)});
+ g.updateMatrixWorld(true);download(URL.createObjectURL(new Blob([new THREE.OBJExporter().parse(g)])),'astra.obj')};
+
+new ResizeObserver(()=>{const w=view.clientWidth,h=view.clientHeight;ren.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix()}).observe(view);
+try{load(localStorage.getItem('astra'))}catch(e){}
+if(!objs.length){load('[]');select(make({type:'cube',name:'Cubo'}));make({type:'light',name:'Luz',p:[3,-2,4],r:[0,0,0],s:[1,1,1]});refresh()}
+let last=0;
+ren.setAnimationLoop(t=>{if(playing){let f=frame+Math.min(t-last,100)*.024;if(f>120)f=1;goto(f)}last=t;draw()});
+</script></body></html>
