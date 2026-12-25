@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#232433">
+<title>Instalar Astra Studio</title>
+<link rel="manifest" href="manifest.webmanifest">
+<style>body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:#232433;color:#e4e4ef;font:16px system-ui,sans-serif;text-align:center;padding:24px;box-sizing:border-box}button,a{background:#7b61ff;color:#fff;border:0;border-radius:8px;padding:14px 24px;font:inherit;text-decoration:none}a{background:#363850}</style>
+</head><body>
+<img src="icon.svg" width="96" height="96" alt="">
+<h1>Astra Studio</h1>
+<button id="b">Instalar app</button>
+<p id="m"></p>
+<a href="index.html">Abrir sin instalar</a>
+<script>
+if(matchMedia('(display-mode: standalone)').matches||navigator.standalone)location.replace('index.html');
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+let ask;
+const m=document.getElementById('m');
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e});
+addEventListener('appinstalled',()=>m.textContent='Instalada. Búscala en tu pantalla de inicio.');
+document.getElementById('b').onclick=()=>{
+ if(ask){ask.prompt();ask=null}
+ else m.textContent='En Android: menú ⋮ de Chrome y «Instalar app» o «Añadir a pantalla de inicio». En iPhone: Compartir y «Añadir a pantalla de inicio».';
+};
+</script>
+</body></html>
