@@ -3,51 +3,51 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Astra Studio</title>
 <style>
-*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-html,body{height:100%;overflow:hidden;background:#232433;color:#e4e4ef;font:13px system-ui,sans-serif}
-body{display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
-.bar{display:flex;gap:4px;padding:3px;overflow-x:auto;flex:none;align-items:center;min-width:0}
-button,select{background:#363850;color:inherit;border:0;border-radius:5px;padding:7px 9px;font:inherit;white-space:nowrap}
-.menu{background:transparent;appearance:none}
-.menu option{background:#363850}
-button.on{background:#7b61ff}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:#161616;color:#ddd;font:11px system-ui,sans-serif}
+body{display:flex;flex-direction:column;gap:2px}
+.bar{display:flex;gap:2px;padding:2px 4px;overflow-x:auto;flex:none;align-items:center;min-width:0;background:#303030}
+button,select{background:#545454;color:inherit;border:0;border-radius:4px;padding:5px 7px;font:inherit;white-space:nowrap}
+#top,#top select,#top button{background:#1d1d1d}
+select{appearance:none}
+button.on,#top button.on{background:#4772b3}
 #view{flex:1;position:relative;min-height:0;min-width:0;overflow:hidden;touch-action:none}
 canvas{display:block;position:absolute}
-#tools{position:absolute;z-index:1;left:6px;top:6px;display:flex;flex-direction:column;gap:3px}
-#tools button{width:38px;height:36px;font-size:18px;padding:0}
-#info{position:absolute;z-index:1;left:52px;top:8px;pointer-events:none;opacity:.8}
-#outliner{height:90px;overflow:auto;padding:4px;flex:none;min-height:0;background:#1c1d29}
-#panel{height:22%;overflow:auto;padding:6px;flex:none;min-height:0}
-.row{display:flex;gap:6px;align-items:center;margin:3px 0}
-.row span{width:70px;flex:none}
-.row input{width:100%;min-width:0;background:#363850;color:inherit;border:0;border-radius:5px;padding:5px}
-.item{display:block;width:100%;text-align:left;margin-bottom:2px;padding:5px 8px;background:transparent}
+#tools{position:absolute;z-index:1;left:4px;top:4px;display:flex;flex-direction:column;gap:1px}
+#tools button{width:32px;height:31px;font-size:17px;padding:0}
+#info{position:absolute;z-index:1;left:44px;top:6px;pointer-events:none}
+#outliner{height:80px;overflow:auto;flex:none;background:#282828;padding:3px}
+.item{display:block;width:100%;text-align:left;padding:3px 14px;background:transparent}
+#props{display:flex;height:24%;flex:none;min-height:0;background:#303030}
+#tabs{display:flex;flex-direction:column;gap:2px;background:#1d1d1d;padding:3px 2px}
+#tabs button{width:28px;height:28px}
+#panel{flex:1;overflow:auto;padding:5px;min-width:0}
+.row{display:flex;gap:5px;align-items:center;margin-bottom:1px}
+.row span{width:64px;flex:none;text-align:right}
+.row input{width:100%;min-width:0;background:#545454;color:inherit;border:0;border-radius:3px;padding:3px;font:inherit}
 #frame{flex:1;min-width:0}
 @media (orientation:landscape){
- body{display:grid;grid-template-columns:minmax(0,1fr) 250px;grid-template-rows:auto 90px auto minmax(0,1fr) auto;padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
- #top{grid-area:1/1}
- #shading{grid-area:1/2}
- #shading button{flex:1;padding:7px 3px}
- #view{grid-area:2/1/5/2}
- #time{grid-area:5/1}
- #outliner{grid-area:2/2;height:auto}
- #tabs{grid-area:3/2}
- #tabs button{flex:1}
- #panel{grid-area:4/2/6/3;height:auto}
+body{display:grid;grid-template-columns:minmax(0,1fr) 220px;grid-template-rows:auto auto minmax(0,1fr) auto}
+#top{grid-area:1/1/2/3}
+#shading{grid-area:2/1}
+#view{grid-area:3/1}
+#time{grid-area:4/1}
+#outliner{grid-area:2/2/4/3;align-self:start;height:90px}
+#props{grid-area:3/2/5/3;height:auto;margin-top:66px}
 }
 </style></head><body>
 <div class="bar" id="top"><b>✦ Astra</b>
 <select class="menu"><option value="">Archivo</option><option value="png">Render PNG</option><option value="obj">Exportar OBJ</option><option value="mcp">Servidor MCP</option></select>
 <select class="menu"><option value="">Editar</option><option value="undo">Deshacer</option></select>
-<select class="menu" id="add"><option value="">Añadir</option><option value="cube">Cubo</option><option value="sphere">Esfera</option><option value="cylinder">Cilindro</option><option value="cone">Cono</option><option value="torus">Toroide</option><option value="plane">Plano</option><option value="light">Luz</option></select>
+<button data-w="solid" class="on">Diseño</button><button data-w="edit">Modelado</button><button data-w="mat">Sombreado</button><button data-w="render">Renderizado</button></div>
+<div class="bar" id="shading"><button id="edit">Modo objeto</button>
+<select id="add"><option value="">Añadir</option><option value="cube">Cubo</option><option value="sphere">Esfera</option><option value="cylinder">Cilindro</option><option value="cone">Cono</option><option value="torus">Toroide</option><option value="plane">Plano</option><option value="light">Luz</option></select>
 <select class="menu"><option value="">Objeto</option><option value="dup">Duplicar</option><option value="del">Borrar</option></select>
-<button id="edit">Modo objeto</button></div>
-<div class="bar" id="shading"><button data-s="wire">Alambre</button><button data-s="solid" class="on">Sólido</button><button data-s="mat">Material</button><button data-s="render">Render</button></div>
-<div id="view"><div id="tools"><button data-m="select" class="on" aria-label="Elegir">↖</button><button data-m="translate" aria-label="Mover">✛</button><button data-m="rotate" aria-label="Rotar">↻</button><button data-m="scale" aria-label="Escalar">⤢</button></div><div id="info"></div></div>
+<button data-s="wire" style="margin-left:auto">◎</button><button data-s="solid" class="on">●</button><button data-s="mat">◐</button><button data-s="render">◉</button></div>
+<div id="view"><div id="tools"><button data-m="select" class="on">↖</button><button data-m="translate">✛</button><button data-m="rotate">↻</button><button data-m="scale">⤢</button></div><div id="info"></div></div>
 <div class="bar" id="time"><button id="play">▶</button><input type="range" id="frame" min="1" max="120" value="1"><b id="fnum">1</b><button id="key">◆ Clave</button></div>
 <div id="outliner"></div>
-<div class="bar" id="tabs"><button data-t="obj" class="on">Objeto</button><button data-t="mat">Material</button></div>
-<div id="panel"></div>
+<div id="props"><div id="tabs"><button data-t="obj" class="on">▣</button><button data-t="mat">●</button></div><div id="panel"></div></div>
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
@@ -55,13 +55,13 @@ canvas{display:block;position:absolute}
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/exporters/OBJExporter.js"></script>
 <script>
 const $=s=>document.querySelector(s), view=$('#view');
-const scene=new THREE.Scene(); scene.background=new THREE.Color(0x3a3b46);
+const scene=new THREE.Scene(); scene.background=new THREE.Color(0x3d3d3d);
 const cam=new THREE.PerspectiveCamera(50,1,.1,500); cam.up.set(0,0,1); cam.position.set(6,-7,5);
 const ren=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
 ren.setPixelRatio(Math.min(devicePixelRatio,2)); view.prepend(ren.domElement);
 const orbit=new THREE.OrbitControls(cam,ren.domElement);
 const gizmo=new THREE.TransformControls(cam,ren.domElement); gizmo.setSize(1.1); scene.add(gizmo);
-const grid=new THREE.GridHelper(20,20,0x777788,0x50515e); grid.rotation.x=Math.PI/2;
+const grid=new THREE.GridHelper(20,20,0x555555,0x555555); grid.rotation.x=Math.PI/2;
 const axes=new THREE.AxesHelper(10); scene.add(grid,axes);
 scene.add(new THREE.HemisphereLight(0xffffff,0x333344,.8));
 const sun=new THREE.DirectionalLight(0xffffff,.5); sun.position.set(3,-4,6); scene.add(sun);
@@ -157,12 +157,14 @@ ren.domElement.addEventListener('pointerup',e=>{
 
 function setMode(m){mode=m;document.querySelectorAll('#tools button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));attach()}
 document.querySelectorAll('#tools button').forEach(b=>b.onclick=()=>setMode(b.dataset.m));
-document.querySelectorAll('#shading button').forEach(b=>b.onclick=()=>{shade=b.dataset.s;document.querySelectorAll('#shading button').forEach(x=>x.classList.toggle('on',x===b))});
-document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x===b));panel()});
+const all=q=>document.querySelectorAll(q),mark=(q,b)=>all(q).forEach(x=>x.classList.toggle('on',x===b));
+const setShade=s=>{shade=s;mark('[data-s]',$('[data-s="'+s+'"]'))};
+all('[data-s]').forEach(b=>b.onclick=()=>setShade(b.dataset.s));
+all('[data-t]').forEach(b=>b.onclick=()=>{tab=b.dataset.t;mark('[data-t]',b);panel()});
+all('[data-w]').forEach(b=>b.onclick=()=>{const w=b.dataset.w;mark('[data-w]',b);setShade(w==='edit'?'solid':w);if(editing!==(w==='edit'))$('#edit').onclick()});
 
 const names={cube:'Cubo',sphere:'Esfera',cylinder:'Cilindro',cone:'Cono',torus:'Toroide',plane:'Plano',light:'Luz'};
 $('#add').onchange=e=>{const t=e.target.value;e.target.value='';if(!t)return;push();select(make({type:t,name:uniq(names[t]),p:t==='light'?[3,-2,4]:[0,0,0],r:[0,0,0],s:[1,1,1]}));save()};
-
 function row(label,value,set,type='number',step=.1){
  const r=document.createElement('label');r.className='row';r.innerHTML='<span></span><input>';
  r.firstChild.textContent=label;const i=r.lastChild;i.type=type;i.step=step;i.value=value;
@@ -170,8 +172,8 @@ function row(label,value,set,type='number',step=.1){
  $('#panel').append(r);
 }
 function panel(){
- const list=$('#outliner');list.innerHTML='';
- objs.forEach(o=>{const b=document.createElement('button');b.className='item'+(o===sel?' on':'');b.textContent=(o.userData.light?'☀ ':'▣ ')+o.name;b.onclick=()=>select(o);list.append(b)});
+ const list=$('#outliner');list.innerHTML='<div>▾ Colección de la escena</div>';
+ objs.forEach(o=>{const b=document.createElement('button');b.className='item'+(o===sel?' on':'');b.textContent=o.name;b.onclick=()=>select(o);list.append(b)});
  const p=$('#panel');p.innerHTML='';
  if(!sel){p.textContent='Toca un objeto para ver sus propiedades.';return}
  const m=sel.userData.mat,l=sel.userData.light;
@@ -208,17 +210,11 @@ function draw(clean){
  solid.wireframe=false;if(points)points.visible=!r;
  ren.render(scene,cam);
 }
-const acts={
- dup:()=>{if(!sel)return;push();const d=JSON.parse(JSON.stringify(data(sel)));d.name=uniq(d.name);d.p[0]+=2.5;d.keys={};select(make(d));save()},
- del:()=>{if(!sel)return;push();const o=sel;select(null);scene.remove(o);objs=objs.filter(x=>x!==o);refresh();save()},
- undo:()=>{if(history.length){load(history.pop());save()}},
- png:()=>{draw(true);download(ren.domElement.toDataURL(),'astra-render.png')},
- obj:()=>{const g=new THREE.Group();scene.updateMatrixWorld();
-  objs.filter(o=>!o.userData.light).forEach(o=>{const c=new THREE.Mesh(o.geometry,o.userData.mat);c.name=o.name;o.matrixWorld.decompose(c.position,c.quaternion,c.scale);g.add(c)});
-  g.updateMatrixWorld(true);download(URL.createObjectURL(new Blob([new THREE.OBJExporter().parse(g)])),'astra.obj')},
- mcp:()=>{location.href='https://joserperaza874-hue.github.io/astra-studio/mcp.html'}
-};
-document.querySelectorAll('.menu:not(#add)').forEach(s=>s.onchange=()=>{const v=s.value;s.value='';if(v)acts[v]()});
+const acts={dup:()=>{if(!sel)return;push();const d=JSON.parse(JSON.stringify(data(sel)));d.name=uniq(d.name);d.p[0]+=2.5;d.keys={};select(make(d));save()},del:()=>{if(!sel)return;push();const o=sel;select(null);scene.remove(o);objs=objs.filter(x=>x!==o);refresh();save()},undo:()=>{if(history.length){load(history.pop());save()}},png:()=>{draw(true);download(ren.domElement.toDataURL(),'astra-render.png')},obj:()=>{const g=new THREE.Group();scene.updateMatrixWorld();
+ objs.filter(o=>!o.userData.light).forEach(o=>{const c=new THREE.Mesh(o.geometry,o.userData.mat);c.name=o.name;o.matrixWorld.decompose(c.position,c.quaternion,c.scale);g.add(c)});
+ g.updateMatrixWorld(true);download(URL.createObjectURL(new Blob([new THREE.OBJExporter().parse(g)])),'astra.obj')},
+ mcp:()=>{location.href='https://joserperaza874-hue.github.io/astra-studio/mcp.html'}};
+all('.menu:not(#add)').forEach(s=>s.onchange=()=>{const v=s.value;s.value='';if(v)acts[v]()});
 
 new ResizeObserver(()=>{const w=view.clientWidth,h=view.clientHeight;ren.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix()}).observe(view);
 try{load(localStorage.getItem('astra'))}catch(e){}
